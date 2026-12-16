@@ -36,28 +36,27 @@ jobs:
       - name: Check that every machine definition can be compiled without warnings
         run: cd branch && make machine_check CI=1
 
-      - name: Make project (FG_4GT_2SX_V2_0)
+      - name: Make project (RUIYING_RY_4GT_2SX)
         run: |
           cd branch
           make clean
-          make CI=1 MACHINE="FG_4GT_2SX_V2_0"
+          make CI=1 MACHINE="RUIYING_RY_4GT_2SX"
 
       - name: Inspect build output
         run: |
-          ls -la branch/output/FG_4GT_2SX_V2_0/
+          OUT=branch/output/RUIYING_RY_4GT_2SX
+          ls -la "$OUT"
           # 若项目未直接生成 .bin，则把 .mem（原始二进制镜像）复制为 .bin
-          if [ ! -f branch/output/FG_4GT_2SX_V2_0/rtlplayground.bin ] \
-             && [ -f branch/output/FG_4GT_2SX_V2_0/rtlplayground.mem ]; then
-            cp branch/output/FG_4GT_2SX_V2_0/rtlplayground.mem \
-               branch/output/FG_4GT_2SX_V2_0/rtlplayground.bin
+          if [ ! -f "$OUT/rtlplayground.bin" ] && [ -f "$OUT/rtlplayground.mem" ]; then
+            cp "$OUT/rtlplayground.mem" "$OUT/rtlplayground.bin"
           fi
 
-      - name: Upload firmware (FG_4GT_2SX_V2_0)
+      - name: Upload firmware (RUIYING_RY_4GT_2SX)
         uses: actions/upload-artifact@v4
         with:
-          name: firmware-FG_4GT_2SX_V2_0
+          name: firmware-RUIYING_RY_4GT_2SX
           if-no-files-found: error
           path: |
-            branch/output/FG_4GT_2SX_V2_0/*.bin
-            branch/output/FG_4GT_2SX_V2_0/rtlplayground.map
-            branch/output/FG_4GT_2SX_V2_0/html_min
+            branch/output/RUIYING_RY_4GT_2SX/*.bin
+            branch/output/RUIYING_RY_4GT_2SX/rtlplayground.map
+            branch/output/RUIYING_RY_4GT_2SX/html_min
