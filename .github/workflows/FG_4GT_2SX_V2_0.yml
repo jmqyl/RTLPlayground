@@ -1,0 +1,63 @@
+name: Build firmware
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: debian:trixie
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: branch
+
+      - name: Install dependencies
+        run: |
+          apt update
+          apt install make gcc g++ pkg-config bison flex libboost-dev patch bzip2 curl ca-certificates xxd jq python-is-python3 libjson-c-dev zlib1g-dev -y
+
+      - name: Cache the patched SDCC
+        uses: actions/cache@v4
+        with:
+          path: branch/toolchain
+          key: sdcc-${{ hashFiles('branch/sdcc/*') }}
+
+      - name: Run the host-side unit tests
+        run: cd branch && make -C test
+
+      - name: Check that every machine definition can be compiled without warnings
+        run: cd branch && make machine_check CI=1
+
+      - name: Make project (FG_4GT_2SX_V2_0)
+        run: |
+          cd branch
+          make clean
+          make CI=1 MACHINE="FG_4GT_2SX_V2_0"
+
+      - name: Inspect build output
+        run: |
+          ls -la branch/output/FG_4GT_2SX_V2_0/
+          # 若项目未直接生成 .bin，则把 .mem（原始二进制镜像）复制为 .bin
+          if [ ! -f branch/output/FG_4GT_2SX_V2_0/rtlplayground.bin ] \
+             && [ -f branch/output/FG_4GT_2SX_V2_0/rtlplayground.mem ]; then
+            cp branch/output/FG_4GT_2SX_V2_0/rtlplayground.mem \
+               branch/output/FG_4GT_2SX_V2_0/rtlplayground.bin
+          fi
+
+      - name: Upload firmware (FG_4GT_2SX_V2_0)
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-FG_4GT_2SX_V2_0
+          if-no-files-found: error
+          path: |
+            branch/output/FG_4GT_2SX_V2_0/*.bin
+            branch/output/FG_4GT_2SX_V2_0/rtlplayground.map
+            branch/output/FG_4GT_2SX_V2_0/html_min
